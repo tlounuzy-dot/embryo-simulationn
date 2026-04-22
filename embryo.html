@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Embryo Development Simulation</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+
+            /* FIXED: valid rgba + full screen background */
+            background: linear-gradient(rgba(255,255,255,0.5), rgba(255,255,255,0.5)),
+                        url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSU5hT4tQDW2KlKrDtNZAgSb1pkB4xghFrWhw&s');
+
+            background-size: cover; /* makes it fill screen */
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        .main-title {
+            font-size: 40px;
+            font-weight: 700;
+            margin-top: 30px;
+            color: #d6336c;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: #555;
+        }
+
+        .box {
+            background: white;
+            padding: 25px;
+            margin: 20px auto;
+            width: 60%;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        img {
+            width: 300px;
+            border-radius: 12px;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            border: none;
+            background: #ff6f91;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #ff3f6c;
+        }
+
+        #progressBar {
+            width: 100%;
+            background: #eee;
+        }
+
+        #progress {
+            height: 10px;
+            width: 0%;
+            background: #ff6f91;
+        }
+
+        #quizBox, #videoBox {
+            display: none; /* hidden until needed */
+        }
+    </style>
+</head>
+
+<body>
+
+<h1 class="main-title">Embryo Development</h1>
+<p class="subtitle">Interactive Simulation of Human Reproduction Stages</p>
+
+<!-- MAIN SIMULATION -->
+<div class="box">
+    <h2 id="stageTitle">Fertilization</h2>
+    <p id="weekText">Week 1</p>
+
+    <!-- FIX: real image instead of "image link" -->
+    <img id="stageImage" src="https://i.pinimg.com/736x/5a/c9/f5/5ac9f5a0d537f37b159ad900f89084d2.jpg">
+
+    <p id="description">Sperm meets egg to form a zygote.</p>
+
+    <div id="progressBar">
+        <div id="progress"></div>
+    </div>
+
+    <button onclick="prevStage()">Previous</button>
+    <button onclick="nextStage()">Next</button>
+</div>
+
+<!-- VIDEO SECTION (NEW) -->
+<div class="box" id="videoBox">
+    <h2>This is the full process (Watch Video)</h2>
+
+    <!-- Pinterest embed -->
+    <iframe width="100%" height="450"
+        src="https://assets.pinterest.com/ext/embed.html?id=29695678788103006"
+        frameborder="0" allowfullscreen>
+    </iframe>
+
+    <br>
+
+    <!-- Button to move to quiz -->
+    <button onclick="showQuiz()">Next → Go to Quiz</button>
+</div>
+
+<!-- QUIZ -->
+<div class="box" id="quizBox">
+    <h2>Quick Quiz</h2>
+
+    <p id="question"></p>
+
+    <button onclick="checkAnswer(0)" id="btn0"></button>
+    <button onclick="checkAnswer(1)" id="btn1"></button>
+    <button onclick="checkAnswer(2)" id="btn2"></button>
+
+    <p id="quizResult"></p>
+</div>
+
+<script>
+let stage = 0;
+
+const stages = [
+    { title: "Fertilization", week: "Week 1", desc: "Sperm meets egg.", img: "https://i.pinimg.com/736x/5a/c9/f5/5ac9f5a0d537f37b159ad900f89084d2.jpg" },
+    { title: "Zygote", week: "Week 1", desc: "Single fertilized cell.", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ2f5W2KQt8zziqco26QFXWVKRc4oK7yJec1g&s" },
+    { title: "Cleavage", week: "Week 1-2", desc: "Cells divide rapidly.", img: "https://cdn.kastatic.org/ka-perseus-images/00d8fac6b7ca6f6e1f0f0f7963f6e2354ea0f50b.svg" },
+    { title: "Blastocyst", week: "Week 2", desc: "Ball of cells forms.", img: "https://i.pinimg.com/1200x/d9/5c/e5/d95ce5556a221393e6d33c41fadf82b7.jpg" },
+    { title: "Implantation", week: "Week 2", desc: "Attaches to uterus.", img: "https://i.pinimg.com/736x/e3/99/e5/e399e52ce24bd8ad6912a673ce5a1dcc.jpg" },
+    { title: "Embryo", week: "Week 3-8", desc: "Organs begin forming.", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTDz-G1pwV1y7_6PJoR6f5eOF5lPVT9dNx7UQ&s" },
+    { title: "Fetus", week: "Week 9+", desc: "Growth continues.", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6wDbPcdami-oqUTlTQ2kd1Hm8MLh3XnmfAw&s" }
+];
+
+function updateStage() {
+    document.getElementById("stageTitle").innerText = stages[stage].title;
+    document.getElementById("description").innerText = stages[stage].desc;
+    document.getElementById("stageImage").src = stages[stage].img;
+    document.getElementById("weekText").innerText = stages[stage].week;
+
+    let progressPercent = ((stage + 1) / stages.length) * 100;
+    document.getElementById("progress").style.width = progressPercent + "%";
+
+    // WHEN LAST STAGE → SHOW VIDEO INSTEAD OF QUIZ
+    if (stage === stages.length - 1) {
+        document.getElementById("videoBox").style.display = "block";
+    }
+}
+
+function nextStage() {
+    if (stage < stages.length - 1) {
+        stage++;
+        updateStage();
+    }
+}
+
+function prevStage() {
+    if (stage > 0) {
+        stage--;
+        updateStage();
+    }
+}
+
+/* SHOW QUIZ AFTER VIDEO */
+function showQuiz() {
+    document.getElementById("videoBox").style.display = "none";
+    document.getElementById("quizBox").style.display = "block";
+    loadQuestion();
+}
+
+/* QUIZ LOGIC */
+let quizIndex = 0;
+
+const quizQuestions = [
+    { q: "First stage?", options: ["Embryo","Fertilization","Fetus"], correct: 1 },
+    { q: "Zygote is?", options: ["Cells","Fertilized egg","Fetus"], correct: 1 },
+    { q: "Rapid division?", options: ["Cleavage","Implantation","Fetus"], correct: 0 }
+];
+
+function loadQuestion() {
+    let q = quizQuestions[quizIndex];
+    document.getElementById("question").innerText = q.q;
+    document.getElementById("btn0").innerText = q.options[0];
+    document.getElementById("btn1").innerText = q.options[1];
+    document.getElementById("btn2").innerText = q.options[2];
+}
+
+function checkAnswer(selected) {
+    let correct = quizQuestions[quizIndex].correct;
+
+    document.getElementById("quizResult").innerText =
+        selected === correct ? "Correct!" : "Try again.";
+
+    quizIndex++;
+
+    if (quizIndex < quizQuestions.length) {
+        setTimeout(() => {
+            document.getElementById("quizResult").innerText = "";
+            loadQuestion();
+        }, 1000);
+    } else {
+        document.getElementById("question").innerText = "Quiz complete!";
+    }
+}
+</script>
+
+</body>
+</html>
